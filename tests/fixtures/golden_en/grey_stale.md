@@ -69,7 +69,7 @@ A level is judged on the lower of the two newest clear satellite days, so one od
 - 🟢 **GREEN** — Looks normal for the season. Chlorophyll is below the usual high for this time of year and is not climbing.
 - 🟡 **YELLOW** — Higher than usual. Chlorophyll is at or above the usual high for this time of year (the top 1 in 10 of past values), or it is above normal and has been rising for 3 days.
 - 🟠 **ORANGE** — Clearly unusual. Chlorophyll is at or above the very high mark for this time of year (the top 3 in 100), or a yellow plant has an upstream monitoring point at least 1.5 times its own usual high (an upstream signal).
-- 🔴 **RED** — Far outside the normal range, or unusual again after an unusual day. Chlorophyll is at least 3 times the normal for this time of year and at or above the usual high, or the plant was orange or red yesterday and is orange again today (two days running).
+- 🔴 **RED** — Far outside the normal range, or unusual again after an unusual day. Chlorophyll is at least 3 times the normal for this time of year and at or above the usual high, or the plant was orange or red yesterday and a newer satellite reading is orange again today (two readings in a row).
 - ⚪ **GREY** — No level can be given. Grey is never an all-clear. There was no clear satellite view in the last 3 days, less than a quarter of the area was visible, or there is not enough past data for this time of year.
 
 ### Terms

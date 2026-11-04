@@ -64,9 +64,10 @@ def plain_html(rep, lang):
 # --- scoring guard -------------------------------------------------------------------------------
 
 def test_scoring_battery_file_is_byte_identical():
-    """DBW-3c changes wording and layout only: the recorded score battery must not move (sha256 of the file)."""
+    """The recorded score battery must not move by accident (sha256 of the file). Last moved on 2026-11-04: the
+    "two_days" reason now reads "orange on two readings running" (wording only, every level is the same)."""
     got = hashlib.sha256((FIX / "golden_en_score.json").read_bytes()).hexdigest()
-    assert got == "3011158f56159dda4c86617d5a00901a002bcaa5553d2a244b98add728899ac9"
+    assert got == "eead92d6df0b3df4436c5314c0bfda06533e210567bd8ce90e1744d85d33e2e8"
 
 
 # --- the jargon ban ------------------------------------------------------------------------------
@@ -154,7 +155,7 @@ def test_card_for_a_red_plant_says_what_it_means_and_how_far_above_normal(report
     card = plain_md(reports["four"], "en").partition("### Ashkelon")[2].partition("###")[0]
     assert "RED" in card
     assert "Compared with normal for this time of year" in card and "far above normal" in card
-    assert "6.4 mg/m³" in card and "4.2 times" in card  # the one threshold that matters, in plain words
+    assert "6.4 mg/m³" in card and "4.0 times" in card  # the one threshold that matters, in plain words
     assert "How sure" in card
 
 
@@ -412,7 +413,7 @@ def test_colour_key_has_every_colour_with_its_trigger_and_its_meaning(lang):
     for lv in ("GREEN", "YELLOW", "ORANGE", "RED", "GREY"):
         assert Msg(f"app.key.{lv}.when").render(lang) and Msg(f"app.key.{lv}.means").render(lang)
     when = {lv: Msg(f"app.key.{lv}.when").render("en") for lv in ("YELLOW", "ORANGE", "RED", "GREY")}
-    assert "upstream" in when["ORANGE"] and "two days running" in when["RED"]
+    assert "upstream" in when["ORANGE"] and "two readings in a row" in when["RED"]
 
 
 def test_the_appendix_has_no_instructions_to_the_plant():

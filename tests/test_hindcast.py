@@ -19,10 +19,10 @@ GOLDEN = """\
                  20 21 22 23 24 25 26 27 28 29 30 31 01 02 03 04 05 06 07 08 09 10
                  08 08 08 08 08 08 08 08 08 08 08 08 09 09 09 09 09 09 09 09 09 09
 hadera            G  G  G  G  G  G  G  G  G  G  G  G  G  O  G  G  G  G  G  O  R  R
-sorek_a           G  G  G  G  G  G  G  G  O  R  R  R  R  R  R  R  R  R  R  R  R  R
-sorek_b           G  G  G  G  G  G  G  G  O  R  R  R  R  R  R  R  R  R  R  R  R  R
+sorek_a           G  G  G  G  G  G  G  G  O  O  O  R  R  R  R  R  R  R  R  R  R  R
+sorek_b           G  G  G  G  G  G  G  G  O  O  O  R  R  R  R  R  R  R  R  R  R  R
 palmachim         G  G  G  G  G  G  G  G  G  G  G  G  G  R  R  R  R  R  R  R  R  R
-ashdod            G  G  G  G  G  G  G  G  G  G  G  O  R  R  R  R  R  R  R  R  R  R
+ashdod            G  G  G  G  G  G  G  G  G  G  G  O  O  R  R  R  R  R  R  R  R  R
 ashkelon          G  G  G  G  G  R  R  R  R  R  R  R  R  R  R  R  R  R  R  R  R  R
 western_galilee   G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G
 eilat             G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G  G"""
@@ -66,7 +66,7 @@ def test_revised_acceptance_clause_passes(grid):
     ok, facts = hindcast_verdict(grid, date.fromisoformat(CORE_BEFORE))
     assert ok, facts
     assert "ashkelon: worst before 2026-08-30 = RED" in facts
-    assert "sorek: worst before 2026-08-30 = RED" in facts
+    assert "sorek: worst before 2026-08-30 = ORANGE" in facts  # one N20 reading (28 Aug) until 31 Aug: not red yet
     assert "hadera: worst before 2026-08-30 = GREEN" in facts
 
 
@@ -82,6 +82,15 @@ def test_original_plan_clause_still_fails_and_the_doc_says_so(grid):
 
 def test_nothing_is_grey_in_the_window(grid):
     assert all(s.level is not Level.GREY for row in grid.values() for s in row.values())
+
+
+def test_one_reading_shown_on_several_days_is_not_two_days_of_evidence(grid):
+    """Sorek A's only N20 reading from 28 to 30 Aug is the one of 28 Aug: orange, not red. Red comes with the
+    next reading (31 Aug)."""
+    for d in (28, 29, 30):
+        s = grid["sorek_a"][date(2026, 8, d)]
+        assert s.level is Level.ORANGE and s.as_of == date(2026, 8, 28)
+    assert grid["sorek_a"][date(2026, 8, 31)].level is Level.RED
 
 
 def test_reasons_carry_source_and_overlap_flag(grid):

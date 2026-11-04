@@ -98,7 +98,7 @@ box), DINEOF has a value on most days. A fallback day carries the reason line
 | green | < P75 | below P90 and not rising. P75 to P90 is green with an "above normal" reason (the draft left that band undefined). |
 | yellow | >= P90, or rising 3 d above P75 | same. Rising = >= 2 valid days in the last 3, all >= P75, newest >= 1.15x oldest. |
 | orange | >= P97, or yellow + sentinel >= P90 | **>= P97, or yellow + a sentinel >= 1.5x its own P90** |
-| red | >= 3x seasonal median, or orange 2 days running | **>= 3x seasonal median AND >= P90**, or orange 2 days running |
+| red | >= 3x seasonal median, or orange 2 days running | **>= 3x seasonal median AND >= P90**, or orange on two readings running |
 | (all levels) | one day's value | **the lower of the newest two valid days (<= 3 days apart)** |
 
 Every change, with the reason:
@@ -111,8 +111,13 @@ Every change, with the reason:
    days. Requiring 1.5x P90 makes the upgrade mean "upstream is clearly high".
 3. **Red needs >= P90 too.** In clean water (Eilat, Gulf) 3x the median is still below P90, so the
    draft would colour ordinary variation red. P90 edge keeps red tied to the box's own tail.
-4. **Orange 2 days running** uses the level reported for the previous calendar day; a grey day
-   resets it.
+4. **Orange on two readings running** uses the level reported for the previous calendar day, as it
+   went out (recorded in the `reported` table by the daily run; without a record, yesterday is worked
+   out again as a chain of days). A grey day resets it. Since 2026-11-04 it also needs **two different
+   readings**: the feed lags 2-3 days, so one orange reading is often the newest on two report days in a
+   row, and that is one observation, not two. A red that rested on two readings stays red while no newer
+   reading comes in. The value is ranked against the seasonal slot of the **reading's own date**, so
+   one reading gives the same numbers on every report day.
 5. **Extent** is a reason line, not a level driver: median >= P90 = widespread, day's own P90 >=
    P90 = patchy, else local. (Taken from stored daily stats, no pixel storage.)
 6. **SST** is a reason line only: >= 26 C and >= 1 C above the box's seasonal P50 prints "warm water

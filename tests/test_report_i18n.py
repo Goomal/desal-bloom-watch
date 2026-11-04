@@ -30,8 +30,13 @@ def paragraphs(text):
 
 
 def plant_paragraphs(rep, text):
-    """The per-plant paragraphs of the short message: not the header, the change line (when plants changed) or the closing."""
+    """The plant paragraphs of the short message (one per rated plant, one per group of grey plants): not the header,
+    the change line (when plants changed) or the closing."""
     return paragraphs(text)[1 + bool(rep.changes):-1]
+
+
+def rated(rep):
+    return [p for p in rep.plants if p.level is not Level.GREY]
 
 
 def sentences(paragraph):
@@ -144,11 +149,19 @@ def test_write_report_writes_txt_and_the_language_choice(rep, tmp_path):
 # --- the short message ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_every_plant_gets_exactly_two_sentences(rep8, lang):
+def test_every_rated_plant_gets_exactly_two_sentences(rep8, lang):
     body = plant_paragraphs(rep8, report.render_text(rep8, lang))
-    assert len(body) == 8
-    for p in body:
+    assert len(rated(rep8)) == 5 and len(body) == 5 + 1  # five rated plants, the three greys share one paragraph
+    for p in body[:5]:
         assert len(sentences(p)) == 2, p
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_grey_plants_with_the_same_reason_share_one_line(rep8, lang):
+    grey = [p for p in rep8.plants if p.level is Level.GREY]
+    last = plant_paragraphs(rep8, report.render_text(rep8, lang))[-1]
+    assert last.startswith(report.EMOJI[Level.GREY]) and last.count(report.EMOJI[Level.GREY]) == 1
+    assert all(report._pname(p, lang) in last for p in grey)
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -161,9 +174,11 @@ def test_short_message_is_plain_text_under_the_telegram_cap(rep8, lang):
 @pytest.mark.parametrize("lang", LANGS)
 def test_plants_come_worst_first(rep8, lang):
     text = report.render_text(rep8, lang)
-    names = [i18n.display_name(lang, p.id, p.name) for p in rep8.plants]
+    names = [i18n.display_name(lang, p.id, p.name) for p in rated(rep8)]
     at = [text.index(n) for n in names]
     assert at == sorted(at)
+    grey = [report._pname(p, lang) for p in rep8.plants if p.level is Level.GREY]
+    assert min(text.index(n) for n in grey) > max(at)  # the greys come after every rated plant
     assert rep8.plants[0].id == "ashkelon" and names[0] in plant_paragraphs(rep8, text)[0]
 
 
@@ -180,17 +195,18 @@ def test_grey_plant_says_why_and_is_never_a_green(rep8, lang):
     para = next(p for p in plant_paragraphs(rep8, report.render_text(rep8, lang))
                 if i18n.display_name(lang, "palmachim", "Palmachim") in p)
     assert Msg("level.GREY").render(lang) in para
-    assert Msg("cause.no_data").render(lang) in para
-    assert Msg("short.s2.grey_none").render(lang) in para
+    assert Msg("short.grey.no_data").render(lang) in para
+    assert Msg("short.grey.note").render(lang) in para  # grey is not an all-clear
     assert report.EMOJI[Level.GREEN] not in para
-    assert Msg("level.GREEN").render(lang) not in re.split(r"[.!?؟](?=\s)", para)[0]  # the level slot, not "not a green"
+    assert Msg("level.GREEN").render(lang) not in para
 
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_upstream_lift_says_so(rep8, lang):
     para = next(p for p in plant_paragraphs(rep8, report.render_text(rep8, lang))
                 if i18n.display_name(lang, "eilat", plant(rep8, "eilat").name) in p)
-    assert i18n.display_name(lang, "tiran", "tiran") in para and Msg("levelword.YELLOW").render(lang) in para
+    assert report._bname(rep8, lang, "tiran") in para and Msg("levelword.YELLOW").render(lang) in para
+    assert "tiran" not in para and "eilat " not in para  # names, never the internal ids
     assert Msg("level.ORANGE").render(lang) in para
     assert Msg("cause.p90").render(lang) not in para  # the plant's own pixels are not the reason
 

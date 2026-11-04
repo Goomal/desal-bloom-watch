@@ -90,28 +90,36 @@ class Assessor:
         return sorted(b for b, c in self._cells[source].items()
                       if b != box_id and c == mine and b in self.boxes and self.boxes[b].kind == "plant")
 
-    def _score(self, source, plant, day, prev_level):
-        p = self.pctl(source, plant.id, day)
+    def obs_date(self, source, box_id, day):
+        """The date of the newest valid reading on or before `day` (what score_box judges), else `day`."""
+        w = [s for s in self.window(source, box_id, day) if s.median is not None and s.valid > 0]
+        return w[-1].date if w else day
+
+    def _score(self, source, plant, day, prev_level, prev_as_of=None):
+        # The seasonal slot of the reading's own date, not the report's: the same reading reads the same every day.
+        p = self.pctl(source, plant.id, self.obs_date(source, plant.id, day))
         sc = score_box(day, self.window(source, plant.id, day), p, self._sentinels(plant, source, day),
-                       self._sst(plant.id, day), prev_level, self.shared_with(source, plant.id))
+                       self._sst(plant.id, day), prev_level, self.shared_with(source, plant.id), prev_as_of)
         return replace(sc, reasons=[Msg("source", label=_label(source))] + sc.reasons, source=source)
 
-    def assess(self, plant_id, day, prev_level=None):
+    def assess(self, plant_id, day, prev_level=None, prev_as_of=None):
+        """`prev_level` / `prev_as_of`: the level reported the day before and the date of the reading it rested on."""
         plant = self.boxes[plant_id]
         if self.mode == "n20_else_dineof":
-            sc = self._score(N20, plant, day, prev_level)
+            sc = self._score(N20, plant, day, prev_level, prev_as_of)
             if sc.level is not Level.GREY:
                 return sc
-            fb = self._score(DINEOF, plant, day, prev_level)
+            fb = self._score(DINEOF, plant, day, prev_level, prev_as_of)
             return replace(fb, reasons=[Msg("fallback", reason=sc.reasons[1])] + fb.reasons) if fb.level is not Level.GREY else sc
-        return self._score(DINEOF, plant, day, prev_level)
+        return self._score(DINEOF, plant, day, prev_level, prev_as_of)
 
     def assess_range(self, plant_id, start, end):
-        """{day: Score}, carrying each day's level into the next day's 'orange two days running'."""
+        """{day: Score}, carrying each day's level (and its reading date) into the next day's 'orange on two
+        readings running'. A grey day resets it."""
         out, prev, d = {}, None, start
         while d <= end:
-            out[d] = sc = self.assess(plant_id, d, prev)
-            prev = sc.level if sc.level is not Level.GREY else None
+            out[d] = sc = self.assess(plant_id, d, *(prev or (None, None)))
+            prev = (sc.level, sc.as_of) if sc.level is not Level.GREY else None
             d += timedelta(days=1)
         return out
 

@@ -227,7 +227,9 @@ def _run(args):
     sending = bool(config.telegram_chat_ids(cfg))
     if sending:  # telegram sends the short message and the HTML file, whichever formats the config lists
         formats = list(dict.fromkeys([*formats, "html", "txt"]))
-    _, files = _emit(conn, day, cfg["plants"], out, formats, basemap, args.mode, config.report_language(cfg), upstream=upstream)
+    rep, files = _emit(conn, day, cfg["plants"], out, formats, basemap, args.mode, config.report_language(cfg), upstream=upstream)
+    if not args.date:  # the daily report: remember what it said, for tomorrow's "changed since yesterday"
+        report.record(conn, rep)
     reasons = [schedule.UPSTREAM] if upstream else []
     # a scheduled run that is only here for a subscriber does not send the configured chats the same day twice
     already = scheduled and subscribers.get_state(conn, SENT_KEY) == day.isoformat()
@@ -691,8 +693,10 @@ def _plant_ids(boxes, arg):
 def cmd_score(args):
     day = date.fromisoformat(args.date)
     boxes, a = _assessor(args, leave_out=False)
-    for pid in _plant_ids(boxes, args.plants):
-        sc = a.assess(pid, day, prev_level=a.assess(pid, day - timedelta(days=1)).level)
+    pids = _plant_ids(boxes, args.plants)
+    prev = report.previous(a.conn, a, pids, day)
+    for pid in pids:
+        sc = a.assess(pid, day, prev[pid].level, prev[pid].as_of)
         print(f"{pid}: {sc.level.name}")
         for r in sc.reasons:
             print(f"  - {r}")

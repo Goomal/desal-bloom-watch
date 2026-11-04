@@ -43,10 +43,12 @@ These words do not change any level. They only say how far to lean on it.
 
 ### Changed since yesterday
 
-Listed as `Plant YESTERDAY → TODAY`. When the level moved **and** the satellite the level rests on changed between yesterday and today (sharp 4 km ↔ smoothed 9 km), the line says so: *(satellite changed from sharp 4 km to smoothed 9 km; the two days are not directly comparable)*. The rule is `report.source_switched`. A grey on either side is no comparison, so no label. This only labels; it never alters a level.
+Listed as `Plant YESTERDAY → TODAY`, where YESTERDAY is the level that went out in yesterday's report (`report.previous`, from the `reported` table), not yesterday worked out again from today's data. When the level moved **and** the satellite the level rests on changed between yesterday and today (sharp 4 km ↔ smoothed 9 km), the line says so: *(satellite changed from sharp 4 km to smoothed 9 km; the two days are not directly comparable)*. The rule is `report.source_switched`. A grey on either side is no comparison, so no label. This only labels; it never alters a level.
 
 The short `.txt` message carries the same note as one line under its header, only on a day when a level changed: `Changed since yesterday: Ashdod RED → GREEN (satellite changed; not directly comparable)`. Without a satellite switch the bracket is left out; with no change there is no line. Same rule, shorter words (`short.change*` in `dbw/locales/*.json`).
 
+In the short message, grey plants that share a reason share one line (`⚪ GREY: Hadera, Ashkelon and Eilat. The newest satellite data (29 Oct) is too old to use.`), and the last grey line ends with *Grey means no rating, not an all-clear.* The date after a value is the date of the reading the value comes from; when a newer, higher reading is held back until confirmed, a yellow-or-worse plant says so in brackets.
+
 ## Colour key
 
-The appendix's colour key mirrors `docs/scoring.md`: green is below the usual high and not climbing; yellow is at or above P90, or above P75 and rising for 3 days; orange is at or above P97, or a yellow plant with an upstream point at 1.5 × its own P90; red is 3 × P50 and ≥ P90, or orange two days running; grey is no usable view (older than 3 days, under a quarter of the area visible, or too little history). The wording is in `dbw/locales/*.json` under `app.*`; see `docs/translations.md`.
+The appendix's colour key mirrors `docs/scoring.md`: green is below the usual high and not climbing; yellow is at or above P90, or above P75 and rising for 3 days; orange is at or above P97, or a yellow plant with an upstream point at 1.5 × its own P90; red is 3 × P50 and ≥ P90, or orange on two satellite readings running; grey is no usable view (older than 3 days, under a quarter of the area visible, or too little history). The wording is in `dbw/locales/*.json` under `app.*`; see `docs/translations.md`.

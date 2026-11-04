@@ -6,15 +6,15 @@ No plant changed level since yesterday.
 
 ### Ashkelon — 🔴 RED
 
-- **What it means:** Chlorophyll is 6.6 times the normal for this time of year.
-- **Compared with normal for this time of year:** far above normal, 9.53 mg/m³ (6.6 times the usual middle of 1.44)
+- **What it means:** Chlorophyll is 6.3 times the normal for this time of year.
+- **Compared with normal for this time of year:** far above normal, 9.53 mg/m³ (6.3 times the usual middle of 1.5)
 - **How sure:** Limited: smoothed satellite (gaps are filled in), data 3 days ago
 - **Upstream monitoring points:** 2 of 3 above their usual high (El-Arish, Rafah)
 
 ### Hadera — 🟢 GREEN
 
 - **What it means:** Chlorophyll is within the normal range for this time of year.
-- **Compared with normal for this time of year:** normal, 0.367 mg/m³ (above normal starts at 0.445)
+- **Compared with normal for this time of year:** normal, 0.367 mg/m³ (above normal starts at 0.517)
 - **How sure:** Limited: smoothed satellite (gaps are filled in), data 3 days ago
 - **Upstream monitoring points:** 2 of 3 above their usual high (El-Arish, Rafah)
 
@@ -35,16 +35,16 @@ No plant changed level since yesterday.
 
 ### Ashkelon — 🔴 RED
 
-- **Chlorophyll:** 9.53 mg/m³, >=P90 of its own seasonal normal (P50 1.44 · P75 2.91 · P90 8.25 · P97 9.56, n=121)
+- **Chlorophyll:** 9.53 mg/m³, >=P90 of its own seasonal normal (P50 1.5 · P75 3.8 · P90 8.68 · P97 11.6, n=121)
 - **Source:** DINEOF 9 km gap-filled, data of 2026-09-29
 - **Data confidence:** 1/1 pixels valid (100%) on 2026-09-29, 3 days old
 - **SST:** 28.7 °C, -0.1 °C vs seasonal normal
 - **Upstream sentinels:** port_said: 3.35 mg/m³ (P90 3.5; below P90); el_arish: 3.1 mg/m³ (P90 2.21; above P90); rafah: 6.42 mg/m³ (P90 5.28; above P90)
 - **Why:**
   - fallback: N20 stale: newest valid observation is 4 days old (2026-09-28), limit 3
-  - chl 9.53 mg/m3 is >=P90 of this box's own seasonal normal (P50 1.44, P75 2.91, P90 8.25, P97 9.56; n=121)
+  - chl 9.53 mg/m3 is >=P90 of this box's own seasonal normal (P50 1.5, P75 3.8, P90 8.68, P97 11.6; n=121)
   - newest value 9.6 is not yet confirmed by the previous valid day (9.53, 1 d apart); judged at 9.53
-  - value is 6.6x the seasonal median (red at 3x)
+  - value is 6.3x the seasonal median (red at 3x)
   - extent: at least half of the box is above its P90
   - sentinel port_said: 3.35, below its P90 3.5
   - sentinel el_arish: 3.1 >= its P90 2.21 (upstream is high)
@@ -54,14 +54,14 @@ No plant changed level since yesterday.
 
 ### Hadera — 🟢 GREEN
 
-- **Chlorophyll:** 0.367 mg/m³, >=P50 of its own seasonal normal (P50 0.31 · P75 0.445 · P90 0.684 · P97 0.766, n=121)
+- **Chlorophyll:** 0.367 mg/m³, >=P50 of its own seasonal normal (P50 0.323 · P75 0.517 · P90 0.692 · P97 0.984, n=121)
 - **Source:** DINEOF 9 km gap-filled, data of 2026-09-29
 - **Data confidence:** 1/1 pixels valid (100%) on 2026-09-29, 3 days old
 - **SST:** 28.5 °C, +0.2 °C vs seasonal normal
 - **Upstream sentinels:** port_said: 3.35 mg/m³ (P90 3.5; below P90); el_arish: 3.1 mg/m³ (P90 2.21; above P90); rafah: 6.42 mg/m³ (P90 5.28; above P90)
 - **Why:**
   - fallback: N20 stale: newest valid observation is 5 days old (2026-09-27), limit 3
-  - chl 0.367 mg/m3 is >=P50 of this box's own seasonal normal (P50 0.31, P75 0.445, P90 0.684, P97 0.766; n=121)
+  - chl 0.367 mg/m3 is >=P50 of this box's own seasonal normal (P50 0.323, P75 0.517, P90 0.692, P97 0.984; n=121)
   - sentinel port_said: 3.35, below its P90 3.5
   - sentinel el_arish: 3.1 >= its P90 2.21 (upstream is high)
   - sentinel rafah: 6.42 >= its P90 5.28 (upstream is high)
@@ -79,7 +79,7 @@ A level is judged on the lower of the two newest clear satellite days, so one od
 - 🟢 **GREEN** — Looks normal for the season. Chlorophyll is below the usual high for this time of year and is not climbing.
 - 🟡 **YELLOW** — Higher than usual. Chlorophyll is at or above the usual high for this time of year (the top 1 in 10 of past values), or it is above normal and has been rising for 3 days.
 - 🟠 **ORANGE** — Clearly unusual. Chlorophyll is at or above the very high mark for this time of year (the top 3 in 100), or a yellow plant has an upstream monitoring point at least 1.5 times its own usual high (an upstream signal).
-- 🔴 **RED** — Far outside the normal range, or unusual again after an unusual day. Chlorophyll is at least 3 times the normal for this time of year and at or above the usual high, or the plant was orange or red yesterday and is orange again today (two days running).
+- 🔴 **RED** — Far outside the normal range, or unusual again after an unusual day. Chlorophyll is at least 3 times the normal for this time of year and at or above the usual high, or the plant was orange or red yesterday and a newer satellite reading is orange again today (two readings in a row).
 - ⚪ **GREY** — No level can be given. Grey is never an all-clear. There was no clear satellite view in the last 3 days, less than a quarter of the area was visible, or there is not enough past data for this time of year.
 
 ### Terms

@@ -65,6 +65,7 @@ class Score:
     rank: str | None = None  # where the value sits against the seasonal percentiles
     extent: str | None = None  # widespread | patchy | local
     source: str | None = None  # dataset the level rests on (set by the caller that chose it)
+    value_date: date | None = None  # date of the reading `value` comes from (earlier than as_of when held back)
 
 
 def rank_label(value, p):
@@ -95,14 +96,16 @@ def _rising(valid_days, p):
     return window[-1].median >= RISE_RATIO * window[0].median
 
 
-def score_box(day, series, pctl, sentinels=(), sst=None, prev_level=None, shared_with=()):
+def score_box(day, series, pctl, sentinels=(), sst=None, prev_level=None, shared_with=(), prev_as_of=None):
     """Level + reasons for one box as of `day`.
 
     series       DayStat list of the scored source (any order; days after `day` are ignored)
     pctl         the box's seasonal Pctl for this day of year, or None when history is too thin
     sentinels    Sentinel list for this plant's upstream boxes
     sst          Sst for the box, optional
-    prev_level   the level reported for the previous day (for "orange two days running"), optional
+    prev_level   the level reported for the previous day (for "orange on two readings running"), optional
+    prev_as_of   the date of the reading that previous level rested on: the rule needs a newer reading today
+                 (None: unknown, taken as an earlier reading)
     shared_with  ids of other boxes that use exactly the same pixels (not independent evidence)
     """
     notes = []
@@ -127,10 +130,11 @@ def score_box(day, series, pctl, sentinels=(), sst=None, prev_level=None, shared
                      as_of=latest.date)
 
     v = latest.median
+    value_date = latest.date
     prev = [d for d in valid[:-1] if (latest.date - d.date).days <= 3]
     held = None
     if CONFIRM and prev and prev[-1].median < v:
-        held, v = v, prev[-1].median
+        held, v, value_date = v, prev[-1].median, prev[-1].date
     rank = rank_label(v, pctl)
     reasons = [Msg("chl", chl=f"{v:.3g} mg/m3", rank=rank,
                    pcts=f"P50 {pctl.p50:.3g}, P75 {pctl.p75:.3g}, P90 {pctl.p90:.3g}, P97 {pctl.p97:.3g}; n={pctl.n}")]
@@ -152,7 +156,10 @@ def score_box(day, series, pctl, sentinels=(), sst=None, prev_level=None, shared
     if v >= RED_MULT * pctl.p50 and v >= getattr(pctl, RED_EDGE):
         level = Level.RED
         reasons.append(Msg("red_mult", ratio=Msg("times", n=f"{v / pctl.p50:.1f}"), mult=Msg("times", n=f"{RED_MULT:g}")))
-    elif level >= Level.ORANGE and prev_level is not None and prev_level >= Level.ORANGE:
+    elif level >= Level.ORANGE and prev_level is not None and prev_level >= Level.ORANGE and (
+            prev_level is Level.RED or prev_as_of is None or prev_as_of < latest.date):
+        # Two different readings: one orange reading shown on two report days (the feed lags) is not two days
+        # of evidence. A red that already rested on this reading stays red until a new reading comes in.
         level = Level.RED
         reasons.append(Msg("two_days"))
 
@@ -177,4 +184,4 @@ def score_box(day, series, pctl, sentinels=(), sst=None, prev_level=None, shared
     pixels = f"{latest.valid}/{latest.total}"
     reasons.append(Msg("data.aged", pixels=pixels, date=latest.date, age=age) if age
                    else Msg("data", pixels=pixels, date=latest.date))
-    return Score(level, reasons + notes, as_of=latest.date, value=v, rank=rank, extent=extent)
+    return Score(level, reasons + notes, as_of=latest.date, value=v, rank=rank, extent=extent, value_date=value_date)

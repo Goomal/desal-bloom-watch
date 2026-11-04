@@ -121,11 +121,36 @@ def test_red_multiple_also_needs_p90():
 
 def test_orange_two_days_running_is_red():
     s = score_box(DAY, flat(2.7), P, prev_level=Level.ORANGE)
-    assert s.level is Level.RED and "two days" in reasons(s)
+    assert s.level is Level.RED and "two readings" in reasons(s)
 
 
 def test_orange_after_a_green_day_stays_orange():
     assert score_box(DAY, flat(2.7), P, prev_level=Level.GREEN).level is Level.ORANGE
+
+
+def test_orange_on_a_newer_reading_than_yesterdays_is_red():
+    s = score_box(DAY, flat(2.7), P, prev_level=Level.ORANGE, prev_as_of=DAY - timedelta(days=1))
+    assert s.level is Level.RED
+
+
+def test_the_same_orange_reading_on_a_second_report_day_stays_orange():
+    """The feed lags, so one reading is often the newest on two report days: that is one reading, not two."""
+    series = [ds(3, 2.7), ds(2, 2.7)]  # nothing newer than 2 days ago
+    s = score_box(DAY, series, P, prev_level=Level.ORANGE, prev_as_of=DAY - timedelta(days=2))
+    assert s.level is Level.ORANGE and "two readings" not in reasons(s)
+
+
+def test_a_red_from_two_readings_stays_red_while_no_new_reading_comes_in():
+    series = [ds(3, 2.7), ds(2, 2.7)]
+    s = score_box(DAY, series, P, prev_level=Level.RED, prev_as_of=DAY - timedelta(days=2))
+    assert s.level is Level.RED
+
+
+def test_value_date_is_the_reading_the_value_comes_from():
+    held = score_box(DAY, [ds(1, 2.2), ds(0, 2.7)], P)  # the newest is higher: held back
+    assert held.value == 2.2 and held.value_date == DAY - timedelta(days=1) and held.as_of == DAY
+    plain = score_box(DAY, flat(2.2), P)
+    assert plain.value_date == plain.as_of == DAY
 
 
 # --- extent, sst, overlap, confidence --------------------------------------------------------------

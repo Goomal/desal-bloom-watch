@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from pathlib import Path
 
-from dbw import assess, i18n, registry
+from dbw import assess, i18n, registry, store
 from dbw.climatology import Pctl
 from dbw.i18n import Id, Msg
 from dbw.providers import gibs, noaa_erddap
@@ -31,6 +31,7 @@ EMOJI = {Level.GREEN: "\U0001F7E2", Level.YELLOW: "\U0001F7E1", Level.ORANGE: "\
 SEAS = ("mediterranean", "red_sea")
 SEA_TITLE = {"mediterranean": "Eastern Mediterranean", "red_sea": "Gulf of Aqaba (Eilat)"}
 SOURCE_ORDER = (assess.N20, assess.DINEOF, assess.SST)
+FALLBACK_DAYS = 7  # with no record of yesterday's report, yesterday is worked out again over this many days before it
 GOOD_MAX_AGE = 2  # "How sure" is Good only when the clear view is at most this many days old ...
 GOOD_MIN_SHARE = 0.5  # ... covers MORE than this share of the box, and comes from the sharp satellite
 ERDDAP = "coastwatch.noaa.gov/erddap/griddap/"
@@ -81,6 +82,15 @@ class PlantReport:
     extent: str | None
     lifted_by: tuple = ()  # ids of the sentinels that lifted the level above the plant's own
     prev_source: str | None = None  # the dataset yesterday's level rested on (None: no level yesterday)
+    value_date: object = None  # date of the reading `value` comes from: before data_date when the newest is held back
+
+
+@dataclass(frozen=True)
+class Prev:
+    """A plant's level in yesterday's report, the dataset and the date of the reading it rested on."""
+    level: Level
+    source: str | None
+    as_of: object
 
 
 @dataclass(frozen=True)
@@ -125,15 +135,35 @@ def _sentinel_by(sid):
     return Msg("sentinel.by", id=Id(sid), mult=f"{SENTINEL_MULT:g}")
 
 
-def _plant(a, a0, box, day):
+def previous(conn, a, plant_ids, day):
+    """{plant: Prev}: each plant's level in the report of the day before `day`, as recorded when it went out
+    (store.reported); without a record, worked out again as a chain of days, each carrying its level to the next."""
+    yday = day - timedelta(days=1)
+    rec = store.get_reported(conn, yday)
+    out = {}
+    for pid in plant_ids:
+        if pid in rec and rec[pid][0] in Level.__members__:
+            level, source, as_of = rec[pid]
+            out[pid] = Prev(Level[level], source, as_of)
+        else:
+            sc = a.assess_range(pid, yday - timedelta(days=FALLBACK_DAYS), yday)[yday]
+            out[pid] = Prev(sc.level, sc.source, sc.as_of)
+    return out
+
+
+def record(conn, rep):
+    """Remember the levels of a report that went out, for tomorrow's comparison (the first record of a day stands)."""
+    store.put_reported(conn, rep.date, [(p.id, p.level.name, p.source, p.data_date) for p in rep.plants])
+
+
+def _plant(a, a0, box, day, prev):
     pid = box.id
-    prev = a.assess(pid, day - timedelta(days=1))
-    sc = a.assess(pid, day, prev_level=prev.level)
-    own = a0.assess(pid, day, prev_level=prev.level)
+    sc = a.assess(pid, day, prev.level, prev.as_of)
+    own = a0.assess(pid, day, prev.level, prev.as_of)
     sents = tuple(a.sentinel_status(pid, sc.source, day))
     lifted = ([s for s in sents if s.high and s.value >= SENTINEL_MULT * s.p90]
               if sc.level is not Level.GREY and own.level < sc.level else [])
-    pc = a.pctl(sc.source, pid, day) if sc.as_of else None  # the slot the scorer ranked against
+    pc = a.pctl(sc.source, pid, sc.as_of) if sc.as_of else None  # the slot the scorer ranked against
     st = a.days(sc.source, pid).get(sc.as_of) if sc.as_of else None
     age = (day - sc.as_of).days if sc.as_of else None
     shared = a.shared_with(sc.source, pid)
@@ -153,7 +183,7 @@ def _plant(a, a0, box, day):
         source_label=assess._label(sc.source), data_date=sc.as_of, age_days=age,
         valid=st.valid if st else None, total=st.total if st else None, confidence=conf,
         grey_why=grey_why, shared_with=shared, sentinels=sents, sst=a.sst_status(pid, day), extent=sc.extent,
-        lifted_by=tuple(s.id for s in lifted), prev_source=prev.source)
+        lifted_by=tuple(s.id for s in lifted), prev_source=prev.source, value_date=sc.value_date)
 
 
 def build_report(conn, boxes, plant_ids, day, mode=assess.MODES[0], upstream=None):
@@ -165,7 +195,8 @@ def build_report(conn, boxes, plant_ids, day, mode=assess.MODES[0], upstream=Non
         raise ValueError(f"unknown plant id(s): {', '.join(unknown)}")
     a = assess.Assessor(conn, boxes, mode=mode)
     a0 = assess.Assessor(conn, [replace(b, sentinels=()) if b.kind == "plant" else b for b in boxes], mode=mode)
-    plants = sorted((_plant(a, a0, by_id[p], day) for p in plant_ids), key=lambda p: -p.level)
+    prev = previous(conn, a, plant_ids, day)
+    plants = sorted((_plant(a, a0, by_id[p], day, prev[p]) for p in plant_ids), key=lambda p: -p.level)
     sent_ids = list(dict.fromkeys(s for p in plants for s in by_id[p.id].sentinels))
     sents = []
     for sid in sent_ids:
@@ -641,12 +672,14 @@ def _cause(p):
     return Msg("cause.normal")
 
 
-def _plant_short(p, lang, t, ref):
+def _plant_short(rep, p, lang, t):
     """Exactly two sentences: 1) name, level and the main cause; 2) the value, the one seasonal threshold it is
-    judged against and the data date (for a grey: that nothing could be compared, and why it is not a green)."""
+    judged against and the date of the reading it comes from (for a grey: that nothing could be compared)."""
+    ref = rep.date
     if p.lifted_by:
         first = t("short.s1.upstream", name=_name(p, lang), level=_lv(p.level),
-                  by=[_sentinel_by(i) for i in p.lifted_by], id=Id(p.id), own=Msg(f"levelword.{p.own_level.name}"))
+                  by=[Msg("sentinel.by", id=_bname(rep, lang, i), mult=f"{SENTINEL_MULT:g}") for i in p.lifted_by],
+                  id=_pname(p, lang), own=Msg(f"levelword.{p.own_level.name}"))
     else:
         first = t("short.s1", name=_name(p, lang), level=_lv(p.level), cause=_cause(p))
     when = i18n.short_date(lang, p.data_date, ref) if p.data_date is not None else None
@@ -654,12 +687,47 @@ def _plant_short(p, lang, t, ref):
         name = p.rank.params["p"] if p.rank.code == "rank.ge" else None
         edge = getattr(p.pctl, name.lower()) if name else p.pctl.p50
         rel = Msg(f"short.rel.{name or 'lt'}", v=_g(edge))
-        second = t("short.s2", chl=f"{_g(p.value)} {UNIT}", rel=rel, date=when)
+        # The date is the reading the value comes from. When the newest reading is higher and held back until it is
+        # confirmed, a plant on alert also says so (on a green it is noise).
+        vdate = i18n.short_date(lang, p.value_date, ref) if p.value_date is not None else when
+        if vdate != when and p.level >= Level.YELLOW:
+            second = t("short.s2.held", chl=f"{_g(p.value)} {UNIT}", rel=rel, vdate=vdate, date=when)
+        else:
+            second = t("short.s2", chl=f"{_g(p.value)} {UNIT}", rel=rel, date=vdate)
     elif when is not None and p.source is not None:
         second = t("short.s2.grey_dated", date=when)
     else:
         second = t("short.s2.grey_none")
     return f"{EMOJI[p.level]} {first} {second}"
+
+
+GREY_GROUPS = ("stale", "low_coverage", "no_data", "no_history")  # grey reasons the short message groups plants by
+
+
+def _grey_short(rep, lang, t):
+    """The grey plants of the short message: one paragraph per reason ("GREY: A, B and C. Why."), then once, at the
+    end, the reminder that grey is not an all-clear. A reason outside GREY_GROUPS keeps the plant's own paragraph."""
+    groups, out = {}, []
+    for p in rep.plants:
+        if p.level is not Level.GREY:
+            continue
+        code = p.grey_why.code if p.grey_why is not None else "no_data"
+        if code in GREY_GROUPS:
+            groups.setdefault(code, []).append(p)
+        else:
+            out.append(_plant_short(rep, p, lang, t))
+    for code in GREY_GROUPS:
+        members = groups.get(code)
+        if not members:
+            continue
+        dates = sorted({p.data_date for p in members if p.data_date is not None})
+        shown = [i18n.short_date(lang, d, rep.date) for d in dates]
+        cause = Msg(f"short.grey.{code}", dates=_join(shown, t) if shown else "")
+        out.append(f"{EMOJI[Level.GREY]} " + t("short.grey", level=_lv(Level.GREY),
+                                              names=_join([_pname(p, lang) for p in members], t), cause=cause))
+    if out:
+        out[-1] += " " + t("short.grey.note")
+    return out
 
 
 RLM = "\u200f"
@@ -680,7 +748,8 @@ def _plain(text, lang):
 
 
 def render_text(rep, lang=i18n.DEFAULT, report_file="default"):
-    """The short message: a one-line header, one paragraph per plant (worst first), one closing line. `report_file`
+    """The short message: a one-line header, one paragraph per rated plant (worst first), one per group of
+    grey plants that share a reason, one closing line. `report_file`
     is the file the closing line points to (default: the html report); None when no md or html report is written."""
     t = _t(lang)
     head = t("short.header" if rep.plants else "short.header.none", date=rep.date)
@@ -688,7 +757,8 @@ def render_text(rep, lang=i18n.DEFAULT, report_file="default"):
         report_file = f"dbw-report-{rep.date}.html"
     closing = t("short.closing", file=report_file) if report_file else t("short.closing.nofile")
     parts = [head] + [x for x in (_short_changes(rep, lang, t), _upstream_note(rep, t)) if x] \
-        + [_plant_short(p, lang, t, rep.date) for p in rep.plants] + [closing]
+        + [_plant_short(rep, p, lang, t) for p in rep.plants if p.level is not Level.GREY] \
+        + _grey_short(rep, lang, t) + [closing]
     return "\n\n".join(_plain(x, lang) for x in parts) + "\n"
 
 

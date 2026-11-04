@@ -4225,7 +4225,7 @@
 "reasons": [
 "chl 2.2 mg/m3 is >=P90 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "data: 10/10 pixels valid on 2026-08-20",
@@ -4400,7 +4400,7 @@
 "reasons": [
 "chl 2.2 mg/m3 is >=P90 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "sentinel el_arish: 1.2, below its P90 4",
@@ -4994,7 +4994,7 @@
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "SST 25.0 C",
@@ -5011,7 +5011,7 @@
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "data: 10/10 pixels valid on 2026-08-20"
@@ -5055,7 +5055,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 2, below its P90 5",
 "SST 22.0 C, +3.0 C vs normal",
@@ -5115,7 +5115,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 5.5 >= its P90 5 (upstream is high)",
 "SST 28.5 C, +1.5 C vs normal: warm water favours picocyanobacteria",
@@ -5131,7 +5131,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 5.5 >= its P90 5 (upstream is high)",
 "SST 27.2 C, +0.2 C vs normal",
@@ -5190,7 +5190,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel el_arish: no data",
 "data: 10/10 pixels valid on 2026-08-20",
@@ -8653,7 +8653,7 @@
 "newest value 1.85 is not yet confirmed by the previous valid day (1.7, 1 d apart); judged at 1.7",
 "rising over 3 days while above P75",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: under a tenth of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "sentinel el_arish: 1.2, below its P90 4",
@@ -8672,7 +8672,7 @@
 "newest value 1.85 is not yet confirmed by the previous valid day (1.7, 1 d apart); judged at 1.7",
 "rising over 3 days while above P75",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: under a tenth of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "sentinel el_arish: 1.2, below its P90 4",
@@ -10119,7 +10119,7 @@
 "newest value 1.85 is not yet confirmed by the previous valid day (1.7, 1 d apart); judged at 1.7",
 "rising over 3 days while above P75",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least a tenth of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "data: 10/10 pixels valid on 2026-08-20"
@@ -10318,7 +10318,7 @@
 "newest value 1.85 is not yet confirmed by the previous valid day (1.7, 1 d apart); judged at 1.7",
 "rising over 3 days while above P75",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least a tenth of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "sentinel el_arish: 1.2, below its P90 4",
@@ -10338,7 +10338,7 @@
 "newest value 1.85 is not yet confirmed by the previous valid day (1.7, 1 d apart); judged at 1.7",
 "rising over 3 days while above P75",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least a tenth of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "sentinel el_arish: 1.2, below its P90 4",
@@ -12587,7 +12587,7 @@
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
 "yellow plus upstream sentinel at or above its P90: upgraded to orange",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 9 >= its P90 5 (upstream is high)",
 "data: 10/10 pixels valid on 2026-08-19 (1 days old)",
@@ -12617,7 +12617,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 2, below its P90 5",
 "SST 22.0 C, +3.0 C vs normal",
@@ -12633,7 +12633,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 2, below its P90 5",
 "SST 25.0 C",
@@ -12691,7 +12691,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel port_said: 5.5 >= its P90 5 (upstream is high)",
 "SST 27.2 C, +0.2 C vs normal",
@@ -12751,7 +12751,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel el_arish: no data",
 "data: 10/10 pixels valid on 2026-08-19 (1 days old)",
@@ -12766,7 +12766,7 @@
 "level": 3,
 "reasons": [
 "chl 2.7 mg/m3 is >=P97 of this box's own seasonal normal (P50 1, P75 1.5, P90 2, P97 2.5; n=100)",
-"orange two days running",
+"orange on two readings running",
 "extent: at least half of the box is above its P90",
 "sentinel el_arish: no data",
 "SST 28.5 C, +1.5 C vs normal: warm water favours picocyanobacteria",

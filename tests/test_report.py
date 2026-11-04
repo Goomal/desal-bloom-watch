@@ -188,13 +188,13 @@ def test_default_basemap_never_touches_the_network(rep, tmp_path):
 
 
 def test_shown_percentiles_are_the_ones_the_level_was_scored_against(conn):
-    """The scorer ranks a value against the percentile slot of the report day; the report must show that
-    same slot, not the slot of the (older) data date, or its numbers disagree with its own reason lines."""
+    """The scorer ranks a value against the percentile slot of the reading's own date (so the same reading reads the
+    same on every report day); the report must show that same slot, or its numbers disagree with its reason lines."""
     from dbw import assess
     day = EVENT + timedelta(days=2)
     r = report.build_report(conn, registry.load(), ["hadera"], day, mode="dineof")
     p = r.plants[0]
     a = assess.Assessor(conn, registry.load(), mode="dineof")
     assert p.data_date == EVENT
-    assert p.pctl == a.pctl(DINEOF, "hadera", day)
+    assert p.pctl == a.pctl(DINEOF, "hadera", EVENT)
     assert a.pctl(DINEOF, "hadera", day) != a.pctl(DINEOF, "hadera", EVENT)  # the two slots really differ

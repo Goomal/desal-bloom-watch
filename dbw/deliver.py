@@ -54,6 +54,7 @@ def deliver(conn, boxes, day, out, senders, notify, *, basemap="none", mode=asse
             if not usable:
                 raise ValueError(f"none of {', '.join(plants)} is in plants.yaml")
             rep = report.build_report(conn, boxes, usable, day, mode=mode, upstream=upstream)
+            report.record(conn, rep)  # the group's plants as sent today: tomorrow compares with this
             files, _ = report.write_report(rep, group_dir(out, day, plants, lang), FORMATS, basemap, lang=lang)
             text = files["txt"].read_text(encoding="utf-8")
         except Exception as e:

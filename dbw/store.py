@@ -37,6 +37,11 @@ SCHEMA_EXTRA = (
         source TEXT NOT NULL, box TEXT NOT NULL, stat TEXT NOT NULL, doy INTEGER NOT NULL,
         n INTEGER NOT NULL, p50 REAL, p75 REAL, p90 REAL, p97 REAL, built_at TEXT NOT NULL,
         PRIMARY KEY (source, box, stat, doy))""",
+    # `reported`: the level each plant was given in the day's report as it went out (the first one of the day), so
+    # the next day's "changed since yesterday" and "orange on two readings running" use what people were told.
+    """CREATE TABLE IF NOT EXISTS reported (
+        date TEXT NOT NULL, plant TEXT NOT NULL, level TEXT NOT NULL, source TEXT, as_of TEXT,
+        recorded_at TEXT NOT NULL, PRIMARY KEY (date, plant))""",
 )
 
 
@@ -171,3 +176,21 @@ def load_days(conn, source, box_id):
 def get_cells(conn, source):
     """{box: (n, signature)} of the pixel sets recorded by backfill / run for `source`."""
     return {box: (n, sig) for box, n, sig in conn.execute("SELECT box, n, signature FROM cells WHERE source=?", (source,))}
+
+
+def put_reported(conn, day, rows):
+    """Record the levels sent for `day`: rows = [(plant, level name, source | None, as_of date | None)]. The first
+    record of a day stands: a later re-run of the same day does not change what people were already told."""
+    at = _now()
+    with conn:
+        conn.executemany("INSERT OR IGNORE INTO reported(date, plant, level, source, as_of, recorded_at) "
+                         "VALUES (?,?,?,?,?,?)",
+                         [(str(day), pid, level, source, str(as_of) if as_of else None, at)
+                          for pid, level, source, as_of in rows])
+
+
+def get_reported(conn, day):
+    """{plant: (level name, source | None, as_of date | None)} recorded for `day`; empty when nothing was."""
+    q = "SELECT plant, level, source, as_of FROM reported WHERE date=?"
+    return {pid: (level, source, date.fromisoformat(as_of) if as_of else None)
+            for pid, level, source, as_of in conn.execute(q, (str(day),))}
