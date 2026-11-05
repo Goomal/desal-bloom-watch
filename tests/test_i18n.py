@@ -106,7 +106,9 @@ BOT_KEYS = ("bot.ask_name", "bot.bad_name", "bot.ask_plants", "bot.done", "bot.n
             "bot.saved", "bot.stop_confirm", "bot.stopped", "bot.not_subscribed", "bot.removed_by_admin", "bot.expired",
             "bot.help", "bot.admin_only", "bot.admin_help", "bot.admin_new", "bot.admin_left", "bot.admin_blocked",
             "bot.remove", "bot.add_pick", "bot.add_none", "bot.this_chat", "bot.remove_pick", "bot.remove_confirm",
-            "bot.admin_removed", "bot.admin_added", "bot.list_empty", "bot.list_line", "bot.already")
+            "bot.admin_removed", "bot.admin_added", "bot.list_empty", "bot.list_total", "bot.list_plant",
+            "bot.list_who", "bot.list_pick", "bot.list_no_match", "bot.list_person", "bot.list_joined_self",
+            "bot.list_joined_admin", "bot.list_no_report", "bot.already")
 
 
 def test_the_bot_speaks_all_three_languages():

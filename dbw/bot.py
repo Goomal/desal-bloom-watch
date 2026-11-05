@@ -185,7 +185,9 @@ class Bot:
         if cmd in ("/add", "/list") or (cmd == "/remove" and admin):
             if not admin:
                 return self.say(cid, self.t(self.lang_of(cid, user), "bot.admin_only"))
-            return {"/add": self.admin_add, "/list": self.admin_list, "/remove": self.admin_remove}[cmd](chat, user)
+            if cmd == "/list":
+                return self.admin_list(chat, user, " ".join(text.split()[1:]))
+            return {"/add": self.admin_add, "/remove": self.admin_remove}[cmd](chat, user)
         if chat.get("type") != "private":
             return  # in a group the bot answers /help and the admin's commands only
         if cmd == "/start":
@@ -249,6 +251,8 @@ class Bot:
                 note = self.t(i18n.DEFAULT, "bot.expired")
             elif kind in ("rm", "rmok", "rmno"):
                 note = self.admin_button(cid, user, kind, arg)
+            elif kind in ("lp", "lu"):
+                note = self.admin_list_button(cid, user, kind, arg)
             else:
                 note = self.step_button(cid, user, kind, arg, msg)
         finally:
@@ -327,11 +331,59 @@ class Bot:
 
     # --- admin --------------------------------------------------------------------------------------------------
 
-    def admin_list(self, chat, user):
-        lang = self.lang_of(chat["id"], user)
-        lines = sorted(self.t(lang, "bot.list_line", name=s.name, plants=self.names(lang, s.plants),
-                              language=self.lang_name(s.language)) for s in subscribers.active(self.conn))
-        self.say(chat["id"], "\n".join(lines) or self.t(lang, "bot.list_empty"))
+    def admin_list(self, chat, user, query=""):
+        """The numbers, with a button per followed plant; with `query`, the subscribers whose name contains it."""
+        cid, lang = chat["id"], self.lang_of(chat["id"], user)
+        subs = subscribers.active(self.conn)
+        if query:
+            return self.list_search(cid, lang, subs, query)
+        if not subs:
+            return self.say(cid, self.t(lang, "bot.list_empty"))
+        counts = {p: sum(p in s.plants for s in subs) for p in self.plant_ids}
+        names = {p: self.names(lang, [p])[0] for p in self.plant_ids}
+        plants = sorted((p for p in self.plant_ids if counts[p]), key=lambda p: (-counts[p], names[p]))
+        lines = [self.t(lang, "bot.list_plant", plant=names[p], n=counts[p]) for p in plants]
+        keys = [(names[p], f"lp:{p}") for p in plants]
+        self.ask(cid, "\n".join([self.t(lang, "bot.list_total", n=len(subs)), "", *lines]),
+                 [keys[i:i + 2] for i in range(0, len(keys), 2)])
+
+    def list_search(self, cid, lang, subs, query):
+        wanted = query.casefold()
+        found = sorted((s for s in subs if wanted in s.name.casefold()), key=lambda s: s.name.casefold())
+        if not found:
+            return self.say(cid, self.t(lang, "bot.list_no_match", query=query))
+        if len(found) == 1:
+            return self.say(cid, self.person(lang, found[0]))
+        self.ask(cid, self.t(lang, "bot.list_pick"), [[(s.name, f"lu:{s.id}")] for s in found])
+
+    def person(self, lang, s):
+        """Everything the admin can use about one subscriber."""
+        how = "bot.list_joined_self" if s.added_by == "self" else "bot.list_joined_admin"
+        return self.t(lang, "bot.list_person", name=s.name, plants=self.names(lang, s.plants),
+                      language=self.lang_name(s.language), date=s.created_at[:10], how=Msg(how),
+                      last=s.last_sent or Msg("bot.list_no_report"))
+
+    def active_by_id(self, arg):
+        """The active subscriber whose id a button carries, or None."""
+        s = subscribers.get(self.conn, int(arg)) if arg.isdigit() else None
+        return s if s is not None and s.status == subscribers.ACTIVE else None
+
+    def admin_list_button(self, cid, user, kind, arg):
+        """lp:<plant> names its followers, lu:<id> shows a person. Stateless: read when tapped, in a new message."""
+        lang = self.lang_of(cid, user)
+        if user not in self.admins:
+            return self.t(lang, "bot.admin_only")
+        if kind == "lu":
+            s = self.active_by_id(arg)
+            if s is None:
+                return self.t(lang, "bot.expired")
+            self.say(cid, self.person(lang, s))
+            return ""
+        names = sorted((s.name for s in subscribers.active(self.conn) if arg in s.plants), key=str.casefold)
+        if arg not in self.plant_ids or not names:
+            return self.t(lang, "bot.expired")
+        self.say(cid, self.t(lang, "bot.list_who", plant=self.names(lang, [arg]), n=len(names), names=names))
+        return ""
 
     def admin_add(self, chat, user):
         """Offer 'This chat' (a group, or the admin themselves) and the contacts not yet subscribed."""
@@ -374,8 +426,8 @@ class Bot:
         if kind == "rmno":
             self.say(cid, self.t(lang, "bot.cancelled"))
             return ""
-        s = subscribers.get(self.conn, int(arg)) if arg.isdigit() else None
-        if s is None or s.status != subscribers.ACTIVE:
+        s = self.active_by_id(arg)
+        if s is None:
             return self.t(lang, "bot.expired")
         if kind == "rm":
             self.ask(cid, self.t(lang, "bot.remove_confirm", name=s.name),

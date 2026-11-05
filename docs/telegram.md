@@ -102,7 +102,8 @@ People can ask for the daily report themselves. Each one picks plants and a lang
 | Anyone | anything else | The same help, listing the commands |
 | Admin | `/add` | Add a chat that has messaged the bot; in a group, "This chat" adds the group |
 | Admin | `/remove` | Remove someone (they are told) |
-| Admin | `/list` | Everyone, with plants and language |
+| Admin | `/list` | The total and the count per plant; tap a plant to see who follows it |
+| Admin | `/list <name>` | One subscriber's plants, language, join date and last report; any part of the name works |
 
 The bot fills Telegram's "/" menu itself each time it starts: the user commands in each language (by the person's
 Telegram language), `/help` in groups, and the admin commands too in each admin's own chat. To add a command, add it
