@@ -30,12 +30,13 @@ EMOJI = {Level.GREEN: "\U0001F7E2", Level.YELLOW: "\U0001F7E1", Level.ORANGE: "\
          Level.GREY: "⚪"}
 SEAS = ("mediterranean", "red_sea")
 SEA_TITLE = {"mediterranean": "Eastern Mediterranean", "red_sea": "Gulf of Aqaba (Eilat)"}
-SOURCE_ORDER = (assess.N20, assess.DINEOF, assess.SST)
+SOURCE_ORDER = (assess.N20, assess.DINEOF, assess.OLCI, assess.SST)
 FALLBACK_DAYS = 7  # with no record of yesterday's report, yesterday is worked out again over this many days before it
 GOOD_MAX_AGE = 2  # "How sure" is Good only when the clear view is at most this many days old ...
 GOOD_MIN_SHARE = 0.5  # ... covers MORE than this share of the box, and comes from the sharp satellite
 ERDDAP = "coastwatch.noaa.gov/erddap/griddap/"
 SOURCE_URLS = {"app.src.n20": f"{ERDDAP}{assess.N20}.html", "app.src.dineof": f"{ERDDAP}{assess.DINEOF}.html",
+               "app.src.olci": f"{ERDDAP}noaacwS3AOLCIchlaDaily.html",
                "app.src.sst": f"{ERDDAP}{assess.SST}.html", "app.src.coast": "naturalearthdata.com"}
 GLOSSARY = ("chl", "unit", "normal", "sats", "sure", "upstream", "shared", "delay", "sst")
 LEVELS_BY_SEVERITY = (Level.GREEN, Level.YELLOW, Level.ORANGE, Level.RED, Level.GREY)
@@ -206,7 +207,7 @@ def build_report(conn, boxes, plant_ids, day, mode=assess.MODES[0], upstream=Non
                                     seen.value if seen else None, seen.p90 if seen else None,
                                     seen.data_date if seen else None))
     chosen = [p.id for p in plants] + sent_ids
-    wanted = (assess.N20, assess.DINEOF, assess.SST) if mode == assess.MODES[0] else (assess.DINEOF, assess.SST)
+    wanted = set(assess.CHAINS[mode]) | {assess.SST}
     sources = []
     for src in (s for s in SOURCE_ORDER if s in wanted):
         newest = [d for bid in chosen for d, st in a.days(src, bid).items() if d <= day and st.median is not None]
@@ -342,7 +343,7 @@ def _join(names, t):
 
 
 def _kind(source):
-    return Msg("kind.sharp" if source == assess.N20 else "kind.smooth")
+    return Msg("kind.sharp" if source == assess.N20 else "kind.backup" if source == assess.OLCI else "kind.smooth")
 
 
 def source_switched(p, before):
@@ -370,6 +371,8 @@ def how_sure(p):
             return "low", Msg("sure.low.cover", word=word, pct=f"{p.valid / p.total:.0%}")
         return "low", Msg("sure.low.history", word=word)
     word = Msg("sure.word.limited")
+    if p.source == assess.OLCI:
+        return "limited", Msg("sure.limited.backup", word=word, when=_when(p.age_days))
     if p.source != assess.N20:
         return "limited", Msg("sure.limited.smooth", word=word, when=_when(p.age_days))
     share = p.valid / p.total if p.total else 0.0
@@ -747,6 +750,11 @@ def _plain(text, lang):
     return text
 
 
+def _olci_note(rep, t):
+    """Once, when any plant is rated by the backup satellite: what that rating rests on."""
+    return [t("short.olci_note")] if any(p.source == assess.OLCI and p.level is not Level.GREY for p in rep.plants) else []
+
+
 def render_text(rep, lang=i18n.DEFAULT, report_file="default"):
     """The short message: a one-line header, one paragraph per rated plant (worst first), one per group of
     grey plants that share a reason, one closing line. `report_file`
@@ -758,7 +766,7 @@ def render_text(rep, lang=i18n.DEFAULT, report_file="default"):
     closing = t("short.closing", file=report_file) if report_file else t("short.closing.nofile")
     parts = [head] + [x for x in (_short_changes(rep, lang, t), _upstream_note(rep, t)) if x] \
         + [_plant_short(rep, p, lang, t) for p in rep.plants if p.level is not Level.GREY] \
-        + _grey_short(rep, lang, t) + [closing]
+        + _grey_short(rep, lang, t) + _olci_note(rep, t) + [closing]
     return "\n\n".join(_plain(x, lang) for x in parts) + "\n"
 
 

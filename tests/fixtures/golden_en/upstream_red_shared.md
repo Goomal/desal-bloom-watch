@@ -49,6 +49,7 @@ Changed since yesterday: sorek_a GREEN → RED, sorek_b GREEN → RED, hadera GR
 
 - N20 VIIRS 4 km: 2026-09-02 (0 days before the report date)
 - DINEOF 9 km gap-filled: 2026-09-02 (0 days before the report date)
+- OLCI S3A+S3B 4 km (backup): no data
 - CoralTemp SST: 2026-09-02 (0 days before the report date)
 
 ### Ashkelon — 🔴 RED
@@ -172,6 +173,7 @@ A level is judged on the lower of the two newest clear satellite days, so one od
 
 - Sharp satellite chlorophyll-a (NOAA, the VIIRS sensor on the NOAA-20 satellite, 4 km): coastwatch.noaa.gov/erddap/griddap/noaacwN20VIIRSchlaDaily.html
 - Smoothed satellite chlorophyll-a (NOAA, gaps filled with the DINEOF method, 9 km): coastwatch.noaa.gov/erddap/griddap/noaacwNPPN20VIIRSDINEOFDaily.html
+- Backup satellite chlorophyll-a (NOAA, the OLCI sensor on Sentinel-3A and 3B, merged, 4 km): coastwatch.noaa.gov/erddap/griddap/noaacwS3AOLCIchlaDaily.html
 - Sea surface temperature (NOAA Coral Reef Watch, CoralTemp): coastwatch.noaa.gov/erddap/griddap/noaacrwsstDaily.html
 - Coastline on the map (Natural Earth, public domain): naturalearthdata.com
 - The exact rules, marks and the reasons for them are in docs/scoring.md and docs/reading-the-report.md in the project.

@@ -191,3 +191,31 @@ def test_olci_only_mode_has_no_fallback_lines(conn):
     sc = Assessor(conn, [PLANT, SENT], mode="olci").assess("p", EV)
     codes = [r.code for r in sc.reasons]
     assert sc.source == OLCI and sc.level is Level.GREEN and codes[0] == "source" and "olci_note" not in codes
+
+
+# --- the report ----------------------------------------------------------------------------------
+
+def test_report_marks_olci_plants_as_backup_and_adds_the_short_note(conn):
+    from dbw import report
+    st_.write_days(conn, OLCI, "p", {EV: bs(1.0)})
+    rep = report.build_report(conn, [PLANT, SENT], ["p"], EV)
+    p = rep.plants[0]
+    assert p.source == OLCI and report.how_sure(p)[0] == "limited"
+    assert OLCI in [s.id for s in rep.sources]
+    for lang in ("en", "he", "ar"):
+        assert "Sentinel-3 OLCI" in report.render_text(rep, lang)
+    md = report.render_markdown(rep, "en")
+    assert "Sentinel-3 OLCI" in md and "backup satellite" in md
+
+
+def test_report_without_olci_has_no_note(conn):
+    from dbw import report
+    st_.write_days(conn, N20, "p", {EV: bs(1.0)})
+    rep = report.build_report(conn, [PLANT, SENT], ["p"], EV)
+    assert "Sentinel-3" not in report.render_text(rep, "en")
+
+
+def test_old_mode_report_does_not_list_olci(conn):
+    from dbw import report
+    rep = report.build_report(conn, [PLANT, SENT], ["p"], EV, mode="n20_else_dineof")
+    assert OLCI not in [s.id for s in rep.sources]
