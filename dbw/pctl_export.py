@@ -38,7 +38,8 @@ def build(conn, box_ids, sources=climatology.BACKFILL_SOURCES):
             "what": "Seasonal chlorophyll / SST percentiles per box, for dbw setup (see docs/percentile-export.md)",
             "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "history": {"first": first.isoformat() if first else None, "last": last.isoformat() if last else None},
-            "datasets": {s: f"{noaa_erddap.BASE}/{s}.html" for s in sources},
+            "datasets": {s: " + ".join(f"{noaa_erddap.BASE}/{p}.html" for p in noaa_erddap.SOURCES[s].parts or (s,))
+                         for s in sources},
             "stat": climatology.PCTL_STAT,
             "method": METHOD,
             "columns": ["doy", "n", "p50", "p75", "p90", "p97"],

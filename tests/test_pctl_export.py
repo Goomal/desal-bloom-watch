@@ -65,7 +65,7 @@ def test_bundled_export_is_small_and_covers_every_registry_box():
     ids = {b.id for b in registry.load()}
     for src in clim.BACKFILL_SOURCES:
         assert set(data["pctl"][src]) == ids
-    assert pctl_export.BUNDLED.stat().st_size < 600_000
+    assert pctl_export.BUNDLED.stat().st_size < 800_000  # 600 kB until OLCI added a fourth source (2026-12)
 
 
 # --- setup: the default fetches recent days only; --full-history keeps the long backfill -------------

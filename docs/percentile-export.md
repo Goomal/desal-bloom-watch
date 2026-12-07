@@ -32,3 +32,5 @@ export and rebuilds everything from a full backfill.
 Once a year, or after a scoring change: backfill to today, run the script, commit the file.
 Rounding to 4 decimals can move the printed SST "vs normal" by 0.1 C against a full-history
 database; levels were identical on the 352 plant-days compared (2026-08-18 .. 2026-09-30).
+
+**OLCI (2026-12):** the export also carries `olci` (Sentinel-3A + 3B merged, history from 2019-06-07), added from a full OLCI backfill without rebuilding the VIIRS and SST tables. The file is about 710 kB.
