@@ -12,8 +12,13 @@ from dbw.score import MAX_AGE_DAYS, DayStat, Level, Score, Sentinel, Sst, score_
 DINEOF = "noaacwNPPN20VIIRSDINEOFDaily"
 N20 = "noaacwN20VIIRSchlaDaily"
 SST = "noaacrwsstDaily"
+OLCI = "olci"  # Sentinel-3A + 3B OLCI, merged: the last backup when both VIIRS feeds are grey
 LOOKBACK = MAX_AGE_DAYS + 3  # days of history handed to score_box (3-day trend + staleness window)
-MODES = ("n20_else_dineof", "dineof")
+# mode -> the chlorophyll sources tried in order; the first that is not grey rates the plant (docs/scoring.md)
+CHAINS = {"n20_else_dineof_else_olci": (N20, DINEOF, OLCI), "n20_else_dineof": (N20, DINEOF),
+          "dineof": (DINEOF,), "olci": (OLCI,)}
+MODES = tuple(CHAINS)
+FALLBACK_MSG = {N20: "fallback", DINEOF: "fallback_dineof"}  # the line saying why that source was passed over
 
 
 def _daystat(day, st):
@@ -103,15 +108,23 @@ class Assessor:
         return replace(sc, reasons=[Msg("source", label=_label(source))] + sc.reasons, source=source)
 
     def assess(self, plant_id, day, prev_level=None, prev_as_of=None):
-        """`prev_level` / `prev_as_of`: the level reported the day before and the date of the reading it rested on."""
+        """`prev_level` / `prev_as_of`: the level reported the day before and the date of the reading it rested on.
+        The mode's sources are tried in order; the first that is not grey rates the plant, after one line per source
+        passed over (and, for OLCI as a backup, the note that it is not checked against VIIRS). All grey: the first
+        source's grey."""
         plant = self.boxes[plant_id]
-        if self.mode == "n20_else_dineof":
-            sc = self._score(N20, plant, day, prev_level, prev_as_of)
-            if sc.level is not Level.GREY:
-                return sc
-            fb = self._score(DINEOF, plant, day, prev_level, prev_as_of)
-            return replace(fb, reasons=[Msg("fallback", reason=sc.reasons[1])] + fb.reasons) if fb.level is not Level.GREY else sc
-        return self._score(DINEOF, plant, day, prev_level, prev_as_of)
+        chain = CHAINS[self.mode]
+        passed = []
+        for source in chain:
+            sc = self._score(source, plant, day, prev_level, prev_as_of)
+            if sc.level is Level.GREY:
+                passed.append(sc)
+                continue
+            lines = [Msg(FALLBACK_MSG[g.source], reason=g.reasons[1]) for g in passed]
+            if source == OLCI and len(chain) > 1:
+                lines.append(Msg("olci_note"))
+            return replace(sc, reasons=lines + sc.reasons) if lines else sc
+        return passed[0]
 
     def assess_range(self, plant_id, start, end):
         """{day: Score}, carrying each day's level (and its reading date) into the next day's 'orange on two
@@ -125,7 +138,8 @@ class Assessor:
 
 
 def _label(source):
-    return {DINEOF: "DINEOF 9 km gap-filled", N20: "N20 VIIRS 4 km", SST: "CoralTemp SST"}.get(source, source)
+    return {DINEOF: "DINEOF 9 km gap-filled", N20: "N20 VIIRS 4 km", OLCI: "OLCI S3A+S3B 4 km (backup)",
+            SST: "CoralTemp SST"}.get(source, source)
 
 
 LETTER = {Level.GREY: ".", Level.GREEN: "G", Level.YELLOW: "Y", Level.ORANGE: "O", Level.RED: "R"}

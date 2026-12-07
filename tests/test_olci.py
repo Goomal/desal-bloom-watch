@@ -116,3 +116,78 @@ def test_backfill_fetches_and_stores_olci_for_a_box(tmp_path):
     assert reps["olci"].days_written == 1
     assert store.load_days(conn, "olci", "p")[D]["median"] == 3.0
     assert "olci" in climatology.BACKFILL_SOURCES
+
+
+# --- the source chain (assess.py) ----------------------------------------------------------------
+
+from datetime import timedelta  # noqa: E402
+
+from dbw import climatology as clim  # noqa: E402
+from dbw import store as st_  # noqa: E402
+from dbw.assess import CHAINS, DINEOF, MODES, N20, OLCI, Assessor  # noqa: E402
+from dbw.score import Level  # noqa: E402
+
+SENT = Box("s", "sentinel", SQ, "mediterranean")
+PLANT = Box("p", "plant", SQ, "mediterranean", ("s",))
+EV = date(2026, 8, 25)
+
+
+def bs(v):
+    return BoxStats(10, 10, v, v, v, v, v)
+
+
+@pytest.fixture
+def conn(tmp_path):
+    c = st_.connect(tmp_path / "t.sqlite")
+    for source in (DINEOF, N20, OLCI):
+        for box in ("p", "s"):
+            rows = {date(y, 8, 25) + timedelta(days=k): bs(1.0 + 0.01 * ((k * 7 + y) % 20))
+                    for y in range(2021, 2026) for k in range(-40, 41)}
+            st_.write_days(c, source, box, rows)
+            clim.build_percentiles(c, source, box, min_n=5)
+    return c
+
+
+def test_default_mode_is_the_three_step_chain():
+    assert MODES[0] == "n20_else_dineof_else_olci" and CHAINS[MODES[0]] == (N20, DINEOF, OLCI)
+    assert {"n20_else_dineof", "dineof", "olci"} <= set(MODES)
+
+
+def test_n20_valid_rates_with_n20(conn):
+    st_.write_days(conn, N20, "p", {EV: bs(1.0)})
+    st_.write_days(conn, OLCI, "p", {EV: bs(9.0)})
+    sc = Assessor(conn, [PLANT, SENT]).assess("p", EV)
+    assert sc.source == N20 and sc.level is Level.GREEN
+
+
+def test_dineof_before_olci(conn):
+    st_.write_days(conn, DINEOF, "p", {EV: bs(1.0)})
+    st_.write_days(conn, OLCI, "p", {EV: bs(9.0)})
+    sc = Assessor(conn, [PLANT, SENT]).assess("p", EV)
+    assert sc.source == DINEOF and [r.code for r in sc.reasons][0] == "fallback"
+
+
+def test_olci_when_both_viirs_grey_with_fallback_lines_and_note(conn):
+    st_.write_days(conn, OLCI, "p", {EV: bs(9.0)})
+    sc = Assessor(conn, [PLANT, SENT]).assess("p", EV)
+    codes = [r.code for r in sc.reasons]
+    assert sc.source == OLCI and sc.level is Level.RED
+    assert codes[:4] == ["fallback", "fallback_dineof", "olci_note", "source"]
+
+
+def test_all_grey_keeps_the_n20_reason(conn):
+    sc = Assessor(conn, [PLANT, SENT]).assess("p", EV)
+    assert sc.level is Level.GREY and sc.source == N20
+
+
+def test_old_mode_never_uses_olci(conn):
+    st_.write_days(conn, OLCI, "p", {EV: bs(9.0)})
+    sc = Assessor(conn, [PLANT, SENT], mode="n20_else_dineof").assess("p", EV)
+    assert sc.level is Level.GREY and sc.source == N20
+
+
+def test_olci_only_mode_has_no_fallback_lines(conn):
+    st_.write_days(conn, OLCI, "p", {EV: bs(1.0)})
+    sc = Assessor(conn, [PLANT, SENT], mode="olci").assess("p", EV)
+    codes = [r.code for r in sc.reasons]
+    assert sc.source == OLCI and sc.level is Level.GREEN and codes[0] == "source" and "olci_note" not in codes

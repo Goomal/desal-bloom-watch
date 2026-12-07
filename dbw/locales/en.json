@@ -42,6 +42,8 @@
   "data.aged": "data: {pixels} pixels valid on {date} ({age} days old)",
   "source": "source: {label}",
   "fallback": "fallback: N20 {reason}",
+  "fallback_dineof": "fallback: DINEOF {reason}",
+  "olci_note": "Backup satellite (Sentinel-3 OLCI), rated against its own seasonal history; not checked against the VIIRS feeds or measurements at the intake.",
   "sep": ", ",
   "title": "Desal Bloom Watch — {date}",
   "sum.none": "No plants",

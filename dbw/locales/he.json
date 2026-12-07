@@ -42,6 +42,8 @@
   "data.aged": "נתונים: {pixels} פיקסלים תקפים ב-{date} (בני {age} ימים)",
   "source": "מקור: {label}",
   "fallback": "חלופה: N20 {reason}",
+  "fallback_dineof": "חלופה: DINEOF {reason}",
+  "olci_note": "לוויין גיבוי (Sentinel-3 OLCI), מדורג מול ההיסטוריה העונתית שלו עצמו; לא נבדק מול נתוני VIIRS או מול מדידות בפתח הקליטה.",
   "sep": ", ",
   "title": "Desal Bloom Watch — {date}",
   "sum.none": "אין מתקנים",

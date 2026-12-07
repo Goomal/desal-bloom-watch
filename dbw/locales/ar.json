@@ -42,6 +42,8 @@
   "data.aged": "البيانات: {pixels} بكسل صالح بتاريخ {date} (عمرها {age} أيام)",
   "source": "المصدر: {label}",
   "fallback": "بديل: N20 {reason}",
+  "fallback_dineof": "بديل: DINEOF {reason}",
+  "olci_note": "قمر صناعي احتياطي (Sentinel-3 OLCI)، مُقيَّم مقابل تاريخه الموسمي الخاص؛ لم يُقارن ببيانات VIIRS ولا بقياسات عند مأخذ المياه.",
   "sep": "، ",
   "title": "Desal Bloom Watch — {date}",
   "sum.none": "لا توجد محطات",
