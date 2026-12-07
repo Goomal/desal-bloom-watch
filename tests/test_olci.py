@@ -105,3 +105,14 @@ def test_provider_fetch_unreachable_is_nodata_not_reachable():
     e = FetchError("502", reachable=False)
     st = ne.ErddapProvider("olci", http_get=Get(a_err=e, b_err=e)).fetch(BOX, D)
     assert isinstance(st, NoData) and not st.reachable
+
+
+def test_backfill_fetches_and_stores_olci_for_a_box(tmp_path):
+    from dbw import climatology, store
+    conn = store.connect(tmp_path / "t.sqlite")
+    get = Get(csv(A_ROWS), csv(B_ROWS))
+    reps = climatology.backfill(conn, [BOX], ["olci"], D, D, get=get, sleep=lambda s: None, delay=0,
+                                today=date(2027, 1, 1), log=lambda m: None)
+    assert reps["olci"].days_written == 1
+    assert store.load_days(conn, "olci", "p")[D]["median"] == 3.0
+    assert "olci" in climatology.BACKFILL_SOURCES

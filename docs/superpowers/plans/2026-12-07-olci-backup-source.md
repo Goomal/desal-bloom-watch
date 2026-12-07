@@ -384,4 +384,5 @@ def test_report_without_olci_has_no_note(conn):
 - [ ] Hindcast, leave-out: `dbw hindcast --mode olci --start 2026-06-01 --end 2026-11-30 --before 2026-08-30` and the same with `--mode n20_else_dineof`; record PASS/FAIL and grids.
 - [ ] Alarm-day counts per plant per year 2020–2026 for `olci` and `n20_else_dineof` (small script on `Assessor(..., leave_out=True).assess_range`).
 - [ ] `dbw report --date 2026-12-07` with the copy, all plants, default mode; read the en and he short texts.
+- [ ] Rebuild the bundled percentile export (`dbw/pctl_export.py`, see `docs/percentile-export.md`) from the backfilled copy so it includes `olci`; `tests/test_pctl_export.py` fails from Task 2 until this is done.
 - [ ] Write the results to `docs/olci-validation.md`, commit. Report to Shay; go-live only on Shay's word.

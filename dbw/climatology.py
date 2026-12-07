@@ -12,7 +12,7 @@ HALF_WINDOW = 15
 MIN_N = 30  # samples in a window; below this there is no percentile and the day scores grey
 PCTL_STAT = "median"  # the per-day box statistic the percentiles are built on
 FIRST_BACKFILL = date(2020, 5, 5)  # earliest slice of the longest chlorophyll history (DINEOF)
-BACKFILL_SOURCES = ("noaacwNPPN20VIIRSDINEOFDaily", "noaacwN20VIIRSchlaDaily", "noaacrwsstDaily")
+BACKFILL_SOURCES = ("noaacwNPPN20VIIRSDINEOFDaily", "noaacwN20VIIRSchlaDaily", "noaacrwsstDaily", "olci")
 CHUNK_DAYS = 30  # ERDDAP's proxy cuts requests that run past ~10 s; a month answers in ~3 s
 LAG_DAYS = 3  # a chunk ending within this many days of today is requested open-ended ("last")
 MAX_CONSECUTIVE_FAILURES = 6
@@ -92,7 +92,7 @@ def _fetch(get, source, bbox, a, b, open_end, sleep, delay, rep, state):
     state["requests"] += 1
     rep.requests += 1
     try:
-        text = get(noaa_erddap.build_range_url(source, bbox, a, None if open_end else b))
+        grid = noaa_erddap.fetch_range(get, source, bbox, a, None if open_end else b)
     except FetchError as e:
         if e.reachable:  # 4xx: ERDDAP's "no matching results" -- nothing in this window
             state["fails"] = 0
@@ -113,7 +113,7 @@ def _fetch(get, source, bbox, a, b, open_end, sleep, delay, rep, state):
                 grid.times[d] = g.times[d]
         return grid, ok_l and ok_r
     state["fails"] = 0
-    return noaa_erddap.parse_range_csv(text), True
+    return grid, True
 
 
 def backfill(conn, boxes, sources, start, end, force=False, get=http_get, sleep=time.sleep,
