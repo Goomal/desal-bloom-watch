@@ -70,10 +70,11 @@ def test_sst_has_no_altitude_axis():
     assert "analysed_sst" in url and "(0.0)" not in url
 
 
-def test_five_sources_with_attribution():
+def test_six_sources_with_attribution():
     assert set(erddap.SOURCES) == {
         "noaacwN20VIIRSchlaDaily", "noaacwNPPN20VIIRSDINEOFDaily", "noaacwNPPVIIRSchlaDaily",
-        "noaacwN20VIIRSchlanomratDaily", "noaacrwsstDaily"}
+        "noaacwN20VIIRSchlanomratDaily", "noaacrwsstDaily", "olci"}
+    assert set(erddap.PARTS) == {"noaacwS3AOLCIchlaDaily", "noaacwS3BOLCIchlaDaily"}
     assert "CoastWatch" in erddap.ATTRIBUTION
 
 

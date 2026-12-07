@@ -1,4 +1,5 @@
-"""NOAA CoastWatch ERDDAP griddap provider: chlorophyll (4 datasets) and CoralTemp SST."""
+"""NOAA CoastWatch ERDDAP griddap provider: chlorophyll (VIIRS, and Sentinel-3 OLCI as the composite `olci`) and
+CoralTemp SST."""
 import csv
 import io
 import math
@@ -19,6 +20,7 @@ class Source:
     var: str
     has_alt: bool  # VIIRS datasets have an altitude axis, CoralTemp does not
     short: str
+    parts: tuple = ()  # a composite source: these datasets, fetched and merged pixel by pixel
 
 
 SOURCES = {
@@ -27,6 +29,13 @@ SOURCES = {
     "noaacwNPPVIIRSchlaDaily": Source("chlor_a", True, "chl_npp"),
     "noaacwN20VIIRSchlanomratDaily": Source("chlor_a_pdif", True, "chl_anom"),
     "noaacrwsstDaily": Source("analysed_sst", False, "sst"),
+    # Sentinel-3A + 3B OLCI on the same 0.0375 deg grid as NOAA-20: the last-backup chlorophyll source.
+    "olci": Source("chlor_a", True, "chl_olci", ("noaacwS3AOLCIchlaDaily", "noaacwS3BOLCIchlaDaily")),
+}
+# Datasets fetched only as parts of a composite source: not sources of their own (never stored, never run daily).
+PARTS = {
+    "noaacwS3AOLCIchlaDaily": Source("chlor_a", True, "chl_s3a"),
+    "noaacwS3BOLCIchlaDaily": Source("chlor_a", True, "chl_s3b"),
 }
 
 
@@ -37,13 +46,23 @@ FIRST_DATE = {
     "noaacwNPPVIIRSchlaDaily": Date(2025, 9, 22),
     "noaacwN20VIIRSchlanomratDaily": Date(2018, 8, 6),
     "noaacrwsstDaily": Date(1985, 1, 1),
+    "noaacwS3AOLCIchlaDaily": Date(2019, 6, 6),
+    "noaacwS3BOLCIchlaDaily": Date(2019, 6, 7),
+    "olci": Date(2019, 6, 6),
 }
+
+
+def _single(source):
+    src = PARTS.get(source) or SOURCES[source]
+    if src.parts:
+        raise ValueError(f"{source} is a composite of {', '.join(src.parts)}: fetch it with fetch_range")
+    return src
 
 
 def build_url(source, box, day):
     """griddap CSV query for one day (noon UTC) over the box bbox. The square brackets are
     percent-encoded so no client or proxy treats them as a glob."""
-    src = SOURCES[source]
+    src = _single(source)
     lat0, lat1, lon0, lon1 = box.bbox
     t = f"({day.isoformat()}T12:00:00Z)"
     alt = "[(0.0)]" if src.has_alt else ""
@@ -55,7 +74,7 @@ def build_range_url(source, bbox, start, end=None):
     """griddap CSV query for a time range (noon UTC, inclusive) over bbox = (lat0, lat1, lon0, lon1).
     `end=None` means the dataset's latest slice. ERDDAP's proxy cuts requests that run longer
     than ~10 s, so callers keep the range to about a month."""
-    src = SOURCES[source]
+    src = _single(source)
     lat0, lat1, lon0, lon1 = bbox
     t1 = "(last)" if end is None else f"({end.isoformat()}T12:00:00Z)"
     alt = "[(0.0)]" if src.has_alt else ""
@@ -135,6 +154,45 @@ def parse_range_csv(text):
     return grid
 
 
+def merge_grids(grids):
+    """One RangeGrid from several on the same pixel grid: per day and pixel the mean of the valid values, NaN where
+    none is valid. A day any of them has is kept."""
+    out = RangeGrid()
+    for g in grids:
+        for d, px in g.items():
+            day = out.setdefault(d, {})
+            for c, v in px.items():
+                day.setdefault(c, []).append(v)
+            out.times.setdefault(d, g.times[d])
+    for day in out.values():
+        for c, vs in day.items():
+            ok = [v for v in vs if not math.isnan(v)]
+            day[c] = sum(ok) / len(ok) if ok else math.nan
+    return out
+
+
+def fetch_range(get, source, bbox, start, end=None):
+    """RangeGrid for `source` over bbox and start..end (end None: up to the latest slice). A composite source
+    fetches each part (its start moved up to the part's own first date) and merges them. A part with nothing in the
+    window (4xx) is left out; every part 4xx -> that FetchError; any part unreachable -> that FetchError, so the
+    caller retries the whole window rather than store half of it."""
+    parts = SOURCES[source].parts or (source,)
+    grids, nodata = [], None
+    for p in parts:
+        a = max(start, FIRST_DATE.get(p, start))
+        if end is not None and a > end:
+            continue
+        try:
+            grids.append(parse_range_csv(get(build_range_url(p, bbox, a, end))))
+        except FetchError as e:
+            if not e.reachable:
+                raise
+            nodata = e
+    if not grids:
+        raise nodata or FetchError(f"{source}: no data before {end}", reachable=True)
+    return grids[0] if len(grids) == 1 else merge_grids(grids)
+
+
 def _window(axis, lo, hi):
     """Axis values griddap returns for a request lo..hi: nearest grid point to each end, and all
     between. [] when the request lies wholly off this axis."""
@@ -190,6 +248,13 @@ class ErddapProvider:
         self._get = http_get
 
     def fetch(self, box, day: Date):
+        if SOURCES[self.source].parts:
+            try:
+                grid = fetch_range(self._get, self.source, box.bbox, day, day)
+            except FetchError as e:
+                return NoData(str(e), reachable=e.reachable)
+            stats, _ = range_stats(grid, box)
+            return stats.get(day) or NoData(f"no slice for {day}")
         try:
             text = self._get(build_url(self.source, box, day))
         except FetchError as e:
