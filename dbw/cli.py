@@ -239,7 +239,10 @@ def _run(args):
     if not args.date:  # a dated re-run never sends to subscribers
         if chats_done:
             subscribers.set_state(conn, SENT_KEY, day.isoformat())
-        reasons += _send_subscribers(conn, cfg, args.config, day, out, basemap, args.mode, upstream)
+        if args.no_subscribers:
+            print("subscribers: not sent (--no-subscribers)")
+        else:
+            reasons += _send_subscribers(conn, cfg, args.config, day, out, basemap, args.mode, upstream)
     return schedule.partial(*reasons) if reasons else schedule.OK
 
 
@@ -897,6 +900,8 @@ def main(argv=None):
     r.add_argument("--sources", help="comma-separated source names (default: all)")
     r.add_argument("--config", default=str(config.DEFAULT_PATH), help="config.yaml: plants and report output (default ./config.yaml)")
     r.add_argument("--no-report", action="store_true", help="fetch and store only; do not write the report")
+    r.add_argument("--no-subscribers", action="store_true",
+                   help="send the report to the configured chats only, not to subscribers (a trial run)")
     r.add_argument("--mode", choices=assess.MODES, default=assess.MODES[0], help="chlorophyll source rule for the report")
     r.set_defaults(func=cmd_run)
     b = sub.add_parser("backfill", help="fill history from ERDDAP range queries, then rebuild percentiles")

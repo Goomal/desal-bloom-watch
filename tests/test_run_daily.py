@@ -259,3 +259,15 @@ def test_a_run_by_hand_does_not_wait(env, monkeypatch):
     env.use(Erddap(last=TODAY - timedelta(days=2)))
     assert cli.main(["run", "--config", env.cfg]) == 0
     assert dns.calls == 0
+
+
+# --- --no-subscribers: the report goes to the configured chats only (a trial before subscribers get it) --------
+
+@pytest.mark.parametrize("flag, sent", [([], True), (["--no-subscribers"], False)])
+def test_no_subscribers_skips_the_subscriber_delivery(env, monkeypatch, flag, sent):
+    env.use(Erddap(last=TODAY - timedelta(days=2)))
+    calls = []
+    monkeypatch.setattr(cli, "_send_subscribers", lambda *a, **k: calls.append(a) or [])
+    assert cli.main(["run", "--config", env.cfg, *flag]) == 0
+    assert bool(calls) is sent
+    assert (env.reports / f"dbw-report-{TODAY}.txt").exists()
