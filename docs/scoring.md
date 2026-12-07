@@ -16,6 +16,7 @@ How the report words these levels for a reader (the plain cards, "How sure", the
 |---|---|---|---|
 | `noaacwN20VIIRSchlaDaily` (N20) | 4 km | 2021-08-26 | primary chlorophyll |
 | `noaacwNPPN20VIIRSDINEOFDaily` (DINEOF) | 9 km, gap-filled | 2020-05-05 | fallback chlorophyll + long history |
+| `olci` = `noaacwS3AOLCIchlaDaily` + `noaacwS3BOLCIchlaDaily` (OLCI) | 4 km, S3A and S3B merged per pixel | 2019-06-06 | last-backup chlorophyll (section 3a) |
 | `noaacrwsstDaily` (CoralTemp) | 0.05 deg | whole backfill | SST reason line only |
 
 `dbw backfill --from 2020-05-05` fills every plant and sentinel box. It makes one request per
@@ -89,6 +90,25 @@ cutoff N20 first misses only Ashdod (by one day); DINEOF only misses Ashdod and 
 smoothed cell. Why the fallback: N20 is cloudy (55 to 64 % of its days pass the coverage test per
 box), DINEOF has a value on most days. A fallback day carries the reason line
 `fallback: N20 <why grey>`, so the reader knows the level is DINEOF's.
+
+## 3a. OLCI as the last backup (2026-12)
+
+NOAA stopped publishing both VIIRS feeds in November 2026 (DINEOF last 2026-11-03, N20 last 2026-11-19),
+and every plant went grey. The Sentinel-3 OLCI daily chlorophyll on the same ERDDAP stayed current, so
+**the default mode is now `n20_else_dineof_else_olci`**: N20, else DINEOF, else OLCI. While VIIRS works the
+levels are exactly those of `n20_else_dineof`. `--mode n20_else_dineof` keeps the old rule and
+`--mode olci` scores with OLCI alone (for hindcasts).
+
+- `olci` is one source made of two datasets, Sentinel-3A and 3B, on the NOAA-20 grid (0.0375 deg). Each
+  fetch downloads both and merges them per pixel: the mean where both see the pixel, the one value where
+  one does. One satellite unreachable fails the whole fetch, so a window is never stored half-merged.
+- OLCI is rated against **its own** seasonal percentiles. Near the coast it reads 1.5 to 2.3 times NOAA-20
+  (2025-01..2026-11 medians; log correlation 0.44 to 0.73 per plant, against 0.50 to 0.80 between N20 and
+  DINEOF), so VIIRS percentiles cannot rate it.
+- An OLCI day carries `fallback: N20 <why>`, `fallback: DINEOF <why>` and the `olci_note` line (backup
+  satellite, rated on its own history, not checked against VIIRS or measurements at the intake). Its
+  sureness is at most "limited", and the short message adds one note line.
+- Validation: `docs/olci-validation.md`.
 
 ## 4. Rules: PLAN section 4 draft vs shipped
 

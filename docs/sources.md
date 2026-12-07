@@ -175,6 +175,19 @@ Dataset ids found by searching the CoastWatch catalogue. Two 300 m sectors cover
 
 **Status: WORKS** (90-day rolling window; heavy cloud/glint NaN days)
 
+### 6a. ERDDAP Sentinel-3 OLCI daily, global 4 km — `noaacwS3AOLCIchlaDaily`, `noaacwS3BOLCIchlaDaily` (2026-12-07)
+
+- Variable `chlor_a`, axes time/altitude/latitude/longitude, 0.0375 deg grid (the NOAA-20 grid). S3A from
+  2019-06-06, S3B from 2019-06-07; time stamps at noon UTC; days are missing now and then (2529 slices to
+  2026-12-04).
+- Current to 2026-12-04 while the VIIRS feeds had stopped (DINEOF 2026-11-03, N20 2026-11-19, NPP 2026-11-16).
+- Used as the composite source `olci` (both merged per pixel), the last-backup chlorophyll source
+  (docs/scoring.md section 3a).
+- Against N20, 2025-01-01..2026-11-18, box medians: OLCI has a value on about 330 of 687 days, about 165 of them
+  days N20 has none; OLCI / N20 = 1.56 (Sorek), 2.23 (Palmachim), 2.05 (Ashdod), 1.99 (Western Galilee).
+
+**Status: WORKS**
+
 ## 7. SST — NOAA CoralTemp on ERDDAP — `noaacrwsstDaily`
 
 - URL (Ashkelon box): `https://coastwatch.noaa.gov/erddap/griddap/noaacrwsstDaily.csv?analysed_sst[(2026-09-25T12:00:00Z):1:(2026-09-29T12:00:00Z)][(31.60):1:(31.66)][(34.44):1:(34.50)]`
