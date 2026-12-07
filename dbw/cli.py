@@ -902,7 +902,7 @@ def main(argv=None):
     b = sub.add_parser("backfill", help="fill history from ERDDAP range queries, then rebuild percentiles")
     b.add_argument("--from", dest="start", required=True, help="YYYY-MM-DD")
     b.add_argument("--to", dest="end", help="YYYY-MM-DD (default: today UTC; the latest slice is used)")
-    b.add_argument("--sources", help="comma-separated ERDDAP dataset ids (default: DINEOF, N20 chl, CoralTemp SST)")
+    b.add_argument("--sources", help="comma-separated ERDDAP dataset ids or olci (default: DINEOF, N20 chl, CoralTemp SST, olci)")
     b.add_argument("--boxes", help="comma-separated box ids (default: every plant and sentinel)")
     b.add_argument("--force", action="store_true", help="re-request covered windows and overwrite existing rows")
     b.add_argument("--delay", type=float, default=1.0, help="seconds to sleep between requests (default 1)")
